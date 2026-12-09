@@ -9,9 +9,7 @@ Practical  
 //Important: Use only the Free-Tier of Amazon Web Services or similar hosting platforms  to answer this.
 
 
-Final Working URL 
-Front office: http://51.20.136.144/index.php
-Back office: http://51.20.136.144/admin_mystore_1771494920/index.php
+Final application URL: withheld from this public write-up. The original deployment endpoint and administration route have been removed from the public document.
 
 
 
@@ -24,7 +22,7 @@ Creating the EC2 Instance - Instance type: t2.micro  t3.micro Free Tier eligible
 
 
 
-Key pair: prestashop-key.pem (downloaded) - 
+Key pair: <LOCAL_EC2_KEYPAIR_FILE> (downloaded) - 
 Security group inbound rules: - SSH (22) 
 initially my IP only - HTTP (80) 0.0.0.0/0 - HTTPS (443) 0.0.0.0/0 
 Struggle : SSH connection failed after some time. 
@@ -41,24 +39,24 @@ SSH reconnected successfully.
 
 
 
-Installing Apache & Confirming Web Server  sudo dnf install httpd -y sudo systemctl enable --now httpd  Opened http://51.21.222.43 in browser → saw It works! Apache httpd web server confirmed running. 
+Installing Apache & Confirming Web Server  sudo dnf install httpd -y sudo systemctl enable --now httpd  Opened http://<REDACTED_EC2_PUBLIC_IP> in browser → saw It works! Apache httpd web server confirmed running. 
 
 
 
 
 Tried  wget  directly on server → some download links were broken or timed out. Solution  : - Downloaded PrestaShop 9.0.3 ZIP file on my local laptop. 
-- Uploaded using  scp :  scp -i prestashop-key.pem prestashop_9.0.3.zip ec2-user@51.20.136.144:/home/ec2-user/  
+- Uploaded using  scp :  scp -i <LOCAL_EC2_KEYPAIR_FILE> prestashop_9.0.3.zip ec2-user@<REDACTED_EC2_PUBLIC_IP>:/home/ec2-user/  
 Multiple struggles during upload 
 →Wrong .pem file path: fixed by using full path 
 →Permission denied (key too open)
-→fixed: chmod 400 prestashop-key.pem  - 
+→fixed: chmod 400 <LOCAL_EC2_KEYPAIR_FILE>  - 
 →Wrong destination path, corrected to  /var/www/html  - 
 →SSH key not recognized : verified correct public IP and key After upload
 →sudo unzip prestashop_9.0.3.zip -d /var/www/html 
 →sudo chown -R apache:apache /var/www/html sudo chmod -R 755 /var/www/html  
 
 
-PHP Version Incompatibility When opening the installer (http://51.20.136.144/install/): Error  : PrestaShop requires PHP 8.1 8.4, but server was running PHP 8.5.1. 
+PHP Version Incompatibility When opening the installer (http://<REDACTED_EC2_PUBLIC_IP>/install/): Error  : PrestaShop requires PHP 8.1 8.4, but server was running PHP 8.5.1. 
 Solution  : - Installed compatible PHP 8.2 + required extensions:  sudo dnf install php8.2 php8.2-fpm php8.2-mysqlnd php8.2-gd php8.2-intl php8.2-mbstring php8.2-xml php8.2-curl php8.2-zip -y  
 - Restarted services:  sudo systemctl restart httpd php-fpm  
 Installer page now loaded correctly. 
@@ -73,9 +71,9 @@ Solution :  sudo dnf install php8.2-gd php8.2-intl php8.2-mysqlnd -y sudo system
 
 RDS Database Setup 
 
-Created RDS MySQL instance: - Engine: MySQL 
-- Instance class: db.t3.micro (Free Tier) - Public access: Yes (for simplicity during setup) 
-- Database name: prestashop - Username: puser 
+Created a separate RDS MySQL instance: - Engine: MySQL 
+- Instance class: db.t3.micro (Free Tier) - Public access: Was enabled during initial setup. This was an insecure temporary lab configuration and must not be used for production. The intended secure posture is private RDS access, with inbound database traffic restricted to the EC2 application security group. 
+- Database name: prestashop - Username: <REDACTED_DB_USERNAME> 
 Struggles & Fixes  : - Connection failed  : Can't connect to MySQL server 
 Access denied 
 
@@ -100,13 +98,13 @@ Refreshed page after timeout → installation had completed in background.
 8. Post-Installation Issues & Fixes 
 - 500 Internal Server Error in back office → enabled debug mode ( _PS_MODE_DEV_ = true ) + cleared cache ( rm -rf /var/www/html/var/cache/  ) + fixed permissions.
  - 404 Not Found on admin URL → used full path  /index.php  to access login → regenerated .htaccess. 
-- Renamed admin folder to  admin_mystore_1771494920  for security. 
+- Renamed admin folder to  <REDACTED_RANDOM_ADMIN_PATH>  for security. 
 - Deleted install  folder. 
 
 
 
 
-Final Result PrestaShop 9.0.3 is fully installed, running on EC2 (web server) with RDS (database) on a separate instance, publicly accessible, and secured with renamed admin folder and deleted install directory. All steps stayed within AWS Free Tier limits. This assignment demonstrates real-world troubleshooting: memory management, configuration debugging, security group rules, and PHP compatibility core skills in cybersecurity and system administration.
+Final Result: PrestaShop 9.0.3 was installed on EC2 with a separate RDS database. The historical deployment endpoint is intentionally withheld. Renaming the administration directory and deleting the installer directory are supplementary controls, not substitutes for private database networking, TLS, strong authentication, and least-privilege security groups. All steps stayed within AWS Free Tier limits. This assignment demonstrates real-world troubleshooting: memory management, configuration debugging, security group rules, and PHP compatibility core skills in cybersecurity and system administration.
 
 
 admin page
